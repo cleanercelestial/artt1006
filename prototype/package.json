@@ -1,0 +1,8 @@
+{
+  "name": "pov-virtual-companion-prototype",
+  "version": "1.0.0",
+  "description": "POV Virtual Companion interactive prototype with hand tracking",
+  "scripts": {
+    "start": "npx serve -l 3000 --cors"
+  }
+}

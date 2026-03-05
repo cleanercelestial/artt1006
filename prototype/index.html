@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>POV Virtual Companion — Prototype</title>
+  <link rel="stylesheet" href="style.css">
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+</head>
+<body>
+
+  <canvas id="canvas3d"></canvas>
+  <video id="webcam" playsinline></video>
+  <canvas id="hand-overlay"></canvas>
+
+  <div id="title-bar">
+    <h1>Virtual Companion Prototype</h1>
+    <span>ARTT1006</span>
+  </div>
+
+  <div id="hud">
+    <div id="gesture-display">
+      <div id="gesture-name">啟動中...</div>
+      <span id="hand-status">⚪ 等待偵測</span>
+    </div>
+  </div>
+
+  <div id="info">正在載入...</div>
+
+  <div id="controls-hint">
+    <kbd>1</kbd> 待機 &nbsp;
+    <kbd>2</kbd> 揮手 &nbsp;
+    <kbd>3</kbd> 開心 &nbsp;
+    <kbd>4</kbd> 害羞<br>
+    <kbd>5</kbd> 伸手 &nbsp;
+    <kbd>6</kbd> 驚訝 &nbsp;
+    <kbd>7</kbd> 生氣 &nbsp;
+    <kbd>8</kbd> 愛心
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

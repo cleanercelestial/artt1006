@@ -1,0 +1,144 @@
+===================================================================
+UE5 Blueprint 架構參考 — OSC Animation Controller
+===================================================================
+
+此文件描述在 UE5 中如何用 Blueprint 接收 OSC 訊息並控制角色動畫。
+（因 Blueprint 為視覺化編程，以下為邏輯描述和虛擬碼）
+
+===================================================================
+1. BP_CompanionCharacter（角色 Blueprint）
+===================================================================
+
+Components:
+  - Skeletal Mesh Component（CC4 角色）
+  - Animation Blueprint（ABP_Companion）
+
+Variables:
+  - CurrentGesture (String)
+  - CurrentEmotion (String)
+  - LookAtTarget (Vector)
+  - IsInteracting (Bool)
+
+===================================================================
+2. BP_GestureController（手勢控制 Blueprint）
+===================================================================
+
+方案 A — 使用 Ultraleap Plugin（UE5 直接讀取 Leap Motion）:
+
+  Event Tick:
+    → Get Leap Frame
+    → Get Right Hand (or Left Hand)
+    → Read: GrabStrength, PinchStrength, PalmVelocity, PalmPosition
+    → Call: ClassifyGesture(HandData)
+    → Set: BP_CompanionCharacter.CurrentGesture
+    → Set: BP_CompanionCharacter.LookAtTarget = PalmPosition
+
+
+方案 B — 使用 OSC（從 TouchDesigner 接收）:
+
+  BeginPlay:
+    → Create OSC Server (Port 9000)
+    → Bind: /companion/gesture  → OnGestureReceived
+    → Bind: /companion/emotion  → OnEmotionReceived
+    → Bind: /companion/lookat   → OnLookAtReceived
+    → Bind: /companion/animation → OnAnimationReceived
+
+  OnGestureReceived(Address, Values):
+    → GestureName = Values[0] (String)
+    → Confidence = Values[1] (Float)
+    → Set BP_CompanionCharacter.CurrentGesture = GestureName
+
+  OnEmotionReceived(Address, Values):
+    → EmotionName = Values[0] (String)
+    → Set BP_CompanionCharacter.CurrentEmotion = EmotionName
+
+  OnLookAtReceived(Address, Values):
+    → X = Values[0], Y = Values[1], Z = Values[2]
+    → Set BP_CompanionCharacter.LookAtTarget = (X, Y, Z)
+
+  OnAnimationReceived(Address, Values):
+    → AnimName = Values[0] (String)
+    → BlendTime = Values[1] (Float)
+    → Call PlayAnimationClip(AnimName, BlendTime)
+
+===================================================================
+3. ABP_Companion（Animation Blueprint）
+===================================================================
+
+AnimGraph:
+  → State Machine: MainStateMachine
+    │
+    ├── State: Idle
+    │   └── Play: idle_breathe (Loop)
+    │   └── Transition → Interact: when CurrentGesture != "idle" AND != "none"
+    │
+    ├── State: Interact
+    │   └── Sub State Machine:
+    │       ├── WaveHello:     Play wave_hello → back to Idle
+    │       ├── HappyReaction: Play happy_reaction → back to Idle
+    │       ├── ShyReaction:   Play shy_reaction → back to Idle
+    │       ├── ReachHand:     Play reach_hand → back to Idle
+    │       ├── AngryPout:     Play angry_pout → back to Idle
+    │       ├── BlowKiss:      Play blow_kiss → back to Idle
+    │       ├── ClapHands:     Play clap_hands → back to Idle
+    │       └── Surprised:     Play surprised → back to Idle
+    │
+    └── Blend by Emotion (Layered Blend):
+        → Layer 0: Body animation (from State Machine)
+        → Layer 1: Face blendshapes (driven by CurrentEmotion)
+            ├── happy:    smile blendshape = 0.8
+            ├── shy:      blush + look_down = 0.6
+            ├── upset:    frown = 0.7
+            ├── love:     smile = 0.9, wink = 0.5
+            ├── excited:  smile = 1.0, brow_up = 0.6
+            ├── surprised: mouth_open = 0.7, brow_up = 0.8
+            └── neutral:  all = 0.0
+
+Event Graph:
+  → Event Blueprint Update Animation
+    → Get CurrentGesture from Character
+    → Get CurrentEmotion from Character
+    → Get LookAtTarget from Character
+    → Apply Look At (head bone → LookAtTarget)
+
+===================================================================
+4. BP_POVCamera（POV 攝影機 Blueprint）
+===================================================================
+
+Components:
+  - Camera Component
+  - Spring Arm (optional, for slight movement)
+
+Settings:
+  - Location: (0, 0, 120)  — 坐姿視角高度
+  - FOV: 90
+  - 角色放置在攝影機前方 100-150cm
+
+Features:
+  - Subtle breathing sway (Timeline + sine wave on Spring Arm)
+  - Optional: slight rotation toward active hand position
+
+===================================================================
+5. Spout 輸出設定（選用，傳送畫面到 TouchDesigner）
+===================================================================
+
+  BeginPlay:
+    → Create Spout Sender
+    → Sender Name: "UE5_CompanionRender"
+    → Source: SceneCapture2D or Viewport
+
+  每幀自動傳送渲染畫面到 TouchDesigner
+
+===================================================================
+6. OSC 回傳設定（選用，通知 TouchDesigner）
+===================================================================
+
+  在動畫播放完畢時：
+    → OSC Client Send
+    → Address: /companion/anim_done
+    → Value: AnimationClipName
+
+  狀態變更時：
+    → OSC Client Send
+    → Address: /companion/state
+    → Value: CurrentStateName
